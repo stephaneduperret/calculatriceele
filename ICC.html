@@ -112,8 +112,9 @@
     input,select{border:none;background:transparent}
   }
 </style>
+<link rel="stylesheet" href="./modern.css">
 </head>
-<body>
+<body class="modern"><p style="max-width:1040px;margin:16px auto;padding:0 20px;font-size:13px">Estimation simplifiée par somme des modules d’impédance : ne pas utiliser seule pour déterminer le pouvoir de coupure ou les réglages de protection. Étude R/X et réseau amont à confirmer.</p>
   <header class="stack">
     <h1>Calcul des courants de court-circuit (Ik) — Station à coffret Client</h1>
     <div class="top-actions">
@@ -286,23 +287,22 @@ function resetStation(){
 
 /* CALCUL D’UNE ÉTAPE */
 function calcStage(prefix){
-  if(!(Zprop>0)){ alert('Commence par initialiser la Station.'); return; }
-  const L   = Number(document.getElementById(prefix+'_L').value||0);
-  const n   = Number(document.getElementById(prefix+'_n').value||1);
-  const mat = document.getElementById(prefix+'_mat').value;
-  const sec = Number(document.getElementById(prefix+'_sec').value||95);
-  const pose = [...document.querySelectorAll(`input[name="${prefix}_pose"]`)]
-                .find(r=>r.checked)?.value || 'jointifs';
-
-  const Zc = zCable(mat,sec,L,n,pose);
-  Zprop = Zprop + Zc;
-  const ik = ikFromZ(ULL, Zprop);
-  const out = document.getElementById(prefix+'_res');
-  if(out){
-    out.textContent = (ik>0) ? `Réponse: Ik3ϕ ≈ ${ik.toFixed(2)} kA (Zeq=${Zprop.toFixed(4)} Ω)` : 'Réponse: —';
+  if(!(Zsource>0)){alert('Commence par initialiser la Station.');return;}
+  const stages=[...document.querySelectorAll('.result[id$="_res"]')].map(e=>e.id.slice(0,-4)).filter(p=>document.getElementById(p+'_L'));
+  const target=stages.indexOf(prefix);if(target<0)return;
+  let z=Zsource;
+  for(let i=0;i<stages.length;i++){
+    const p=stages[i],out=document.getElementById(p+'_res');
+    if(i>target){out.textContent='Réponse: —';continue;}
+    const raw=document.getElementById(p+'_L').value,L=Number(raw),n=Number(document.getElementById(p+'_n').value);
+    const mat=document.getElementById(p+'_mat').value,sec=Number(document.getElementById(p+'_sec').value);
+    const pose=[...document.querySelectorAll('input[name="'+p+'_pose"]')].find(r=>r.checked)?.value||'jointifs';
+    if(raw.trim()===''||!Number.isFinite(L)||L<0||!Number.isInteger(n)||n<1||!cable[mat]?.R[sec]){stages.slice(i).forEach(q=>document.getElementById(q+'_res').textContent='Réponse: —');alert('Vérifier les données du tronçon '+(i+1)+'.');return;}
+    z+=zCable(mat,sec,L,n,pose);
+    out.textContent='Réponse: Ik3ϕ ≈ '+ikFromZ(ULL,z).toFixed(2)+' kA (Zeq='+z.toFixed(4)+' Ω)';
   }
+  Zprop=z;
 }
-
 function resetStage(prefix){
   const L = document.getElementById(prefix+'_L');
   if(!L) return;
@@ -314,6 +314,7 @@ function resetStage(prefix){
   if(radios.length) radios[0].checked=true;
   const out = document.getElementById(prefix+'_res');
   if(out) out.textContent='Réponse: —';
+  const stages=[...document.querySelectorAll('.result[id$="_res"]')];const at=stages.indexOf(out);if(at>=0)stages.slice(at).forEach(e=>e.textContent='Réponse: —');
 }
 
 /* GESTION DYNAMIQUE DES ARMOIRES */

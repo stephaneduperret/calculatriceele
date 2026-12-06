@@ -1,90 +1,27 @@
-// menu.js – barre de navigation responsive avec overlay plein écran + footer
-document.addEventListener('DOMContentLoaded', () => {
-  const navbar = `
-    <header class="navbar">
-      <div class="logo">
-        <img src="./Images/VOé-removebg-preview.png" alt="Logo VOé">
-      </div>
-
-      <button class="toggle" aria-controls="menu" aria-expanded="false" aria-label="Ouvrir le menu">
-        <span class="bars" aria-hidden="true"></span>
-      </button>
-
-      <ul id="menu" class="menu">
-        <li><a href="./Convertir A en kVA.html">Convertir I-S</a></li>
-        <li><a href="./Calculatrice puissance câble et coût.html">Divers</a></li>
-        <li><a href="./Calculs solaire test.html">Solaire</a></li>
-        <li><a href="./Eligibilite.html">Éligibilité</a></li>
-        <li><a href="./Calculs de dates.html">Date</a></li>
-        <li><a href="./Livraison.html">Livraison</a></li>
-        <li><a href="./chutedetension.html">Chute de tension</a></li>
-        <li><a href="./calculreseau.html">Calculs Réseau</a></li>
-        <li><a href="./Transfo.html">Transformateur</a></li>
-        <li><a href="./ICC.html">Icc</a></li>
-        <li><a href="./calculateur_indemnites_fouille.html">Indemnités</a></li>
-        <li><a href="./contacts.html" style="color:red;">Contacts</a></li>
-        <li><a href="./index.html" style="color:blue;">Accueil</a></li>
-      </ul>
-    </header>
-  `;
-
-  const footer = `
-    <footer>
-      <div class="footer">
-        Dernière modification faite par Stéphane le 30 juillet 2026.
-      </div>
-    </footer>
-  `;
-
-  // Injection
-  document.body.insertAdjacentHTML('afterbegin', navbar);
-  document.body.insertAdjacentHTML('beforeend', footer);
-
-  // Sélecteurs
-  const btn  = document.querySelector('.navbar .toggle');
-  const menu = document.getElementById('menu');
-
-  if (!btn || !menu) return;
-
-  function toggleMenu(forceState){
-    const open = btn.getAttribute('aria-expanded') === 'true';
-    const next = typeof forceState === 'boolean' ? forceState : !open;
-    btn.setAttribute('aria-expanded', String(next));
-    menu.classList.toggle('open', next);
-    document.body.classList.toggle('no-scroll', next);
-  }
-
-  btn.addEventListener('click', () => toggleMenu());
-
-  // Fermer après clic sur un lien
-  menu.addEventListener('click', (e) => {
-    if (e.target.matches('a')) toggleMenu(false);
-  });
-
-  // Fermer si on repasse en mode bureau
-  let resizeTimeout;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimeout);
-    resizeTimeout = setTimeout(() => {
-      if (window.innerWidth > 768) toggleMenu(false);
-    }, 120);
-  });
-
-  // Fermer avec la touche Échap
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      toggleMenu(false);
-      btn.focus();
-    }
-  });
-
-  // Fermer au défilement sur mobile
-  let lastScrollY = window.scrollY;
-  window.addEventListener('scroll', () => {
-    const open = btn.getAttribute('aria-expanded') === 'true';
-    if (!open) return;
-    const current = window.scrollY;
-    if (current > lastScrollY + 10) toggleMenu(false);
-    lastScrollY = current;
-  }, { passive: true });
-});
+(()=>{"use strict";
+const catalog=[["Réseau","Convertir A en kVA.html","Conversions électriques","Ampères, kVA et énergie annuelle","↔"],["Réseau","chutedetension.html","Chute de tension BT","Monophasé, triphasé et câbles parallèles","Δ"],["Réseau","calculreseau.html","Réseau MT","Stations, transformateurs et liaisons","⌘"],["Réseau","Transfo.html","Transformateurs","Courants nominaux et câbles BT","T"],["Réseau","ICC.html","Courants de court-circuit","Estimation Ik3 en cascade","ϟ"],["Réseau","Calcul Alim Armoire.html","Alimentation d’armoire","Estimation de courant et de calibre","▤"],["Énergie","Calculs solaire test.html","Photovoltaïque","Surface, panneaux, puissance et câbles","☀"],["Énergie","Eligibilite.html","Éligibilité RCP","Bilan annuel consommation / production","%"],["Énergie","Calculatrice puissance câble et coût.html","Tarifs & puissance","Augmentation de puissance et coûts des câbles","CHF"],["Chantiers","calculateur_indemnites_fouille.html","Indemnités de fouille","Conduites, durée et indemnités","≋"],["Chantiers","Calcul achat tubes.html","Achat de tubes","Coûts d’achat et de revente","◎"],["Chantiers","Calculs de dates.html","Calculs de dates","Délais, semaines et mois","◷"],["Chantiers","Livraison.html","Livraison sur site","Adresse, carte et document","⌖"],["Chantiers","Commande.html","Bon de commande","Catalogue, PDF et Outlook","▣"],["Chantiers","contacts.html","Contacts","Répertoire clients et installateurs","☺"],["Archives","Calculs solaire.html","Solaire — ancienne version","Calculateur historique","☀"],["Archives","Chute de tension.html","Chute de tension — rapide","Calcul résistif triphasé simplifié","Δ"]];
+const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const read=k=>{try{let v=JSON.parse(localStorage.getItem(k)||"[]");return Array.isArray(v)?v:[]}catch{return []}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const el=(tag,cls,txt)=>{let n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+const href=p=>"./"+encodeURIComponent(p);
+function init(){
+ let page;try{page=decodeURIComponent(location.pathname.split("/").pop()||"index.html")}catch{page="index.html"}
+ const current=catalog.find(t=>t[1]===page);
+ const head=el("header","ce-nav"),bar=el("div","ce-nav-inner"),brand=el("a","ce-brand");brand.href="./index.html";brand.innerHTML='<span class="ce-brand-icon">ϟ</span><span><strong>Calculatrices réseaux</strong><small>Espace projets · MT / BT</small></span>';bar.append(brand,el("span","ce-trail",current?current[2]:"Tableau de bord"));
+ const launch=el("button","ce-launch","⌕  Tous les outils");launch.type="button";launch.setAttribute("aria-haspopup","dialog");bar.append(launch);head.append(bar);document.body.prepend(head);
+ const dialog=el("dialog","ce-dialog"),top=el("div","ce-dialog-head"),title=el("h2","","Tous les outils"),close=el("button","ce-close","Fermer ×");title.id="ce-dialog-title";dialog.setAttribute("aria-labelledby",title.id);close.type="button";top.append(title,close);
+ const search=el("input","ce-dialog-search");search.type="search";search.placeholder="Rechercher un outil…";search.setAttribute("aria-label","Rechercher dans le menu");const links=el("div","ce-links");dialog.append(top,search,links);document.body.append(dialog);
+ function renderMenu(){links.replaceChildren();let group="";for(const [g,p,t,d,i] of catalog){if(!norm([g,p,t,d].join(" ")).includes(norm(search.value.trim())))continue;if(g!==group){links.append(el("h3","ce-group",g));group=g}const a=el("a","ce-menu-link");a.href=href(p);if(p===page)a.setAttribute("aria-current","page");a.append(el("span","ce-menu-icon",i),el("span","",t),el("small","",d));links.append(a)}if(!links.children.length)links.append(el("p","","Aucun résultat."))}
+ const open=()=>{renderMenu();if(!dialog.open)dialog.showModal();search.focus()};launch.addEventListener("click",open);close.addEventListener("click",()=>dialog.close());search.addEventListener("input",renderMenu);document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();open()}});dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
+ const foot=el("footer","ce-footer");foot.append(el("span","","Calculatrices réseaux · Stéphane"),el("span","","Aide au calcul — résultats à vérifier"));document.body.append(foot);
+ if(current)save("ce-recent",[page,...read("ce-recent").filter(p=>p!==page)].slice(0,5));
+ const grid=document.getElementById("tool-grid");if(!grid)return;
+ let fav=new Set(read("ce-favorites")),filter="all";const input=document.getElementById("tool-search"),filters=document.getElementById("tool-filters");
+ function refresh(){let n=0;for(const card of grid.querySelectorAll(".ce-tool")){const p=card.dataset.key,star=card.querySelector(".ce-fav"),on=fav.has(p);star.textContent=on?"★":"☆";star.setAttribute("aria-pressed",String(on));const visible=(filter==="all"||(filter==="fav"?on:card.dataset.group===filter))&&norm(card.dataset.search).includes(norm(input.value.trim()));card.hidden=!visible;if(visible)n++}document.getElementById("tool-count").textContent=n+" outil"+(n!==1?"s":"");document.getElementById("empty-tools").hidden=n!==0}
+ filters.addEventListener("click",e=>{const b=e.target.closest("button[data-filter]");if(!b)return;filter=b.dataset.filter;filters.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));refresh()});input.addEventListener("input",refresh);
+ grid.addEventListener("click",e=>{const b=e.target.closest("button[data-fav]");if(!b)return;const p=b.dataset.fav;fav.has(p)?fav.delete(p):fav.add(p);save("ce-favorites",[...fav]);refresh()});
+ const recent=document.getElementById("recent-links");for(const p of read("ce-recent")){const t=catalog.find(x=>x[1]===p);if(t){const a=el("a","",t[2]);a.href=href(p);recent.append(a)}}document.getElementById("recent-panel").hidden=!recent.children.length;refresh();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();

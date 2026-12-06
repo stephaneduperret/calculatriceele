@@ -61,8 +61,9 @@
     .warning{color:var(--danger); text-align:center; font-size:14px}
     .footer{font-size:12px; color:var(--muted); margin-top:12px; text-align:center}
   </style>
+<link rel="stylesheet" href="./modern.css">
 </head>
-<body>
+<body class="modern">
   <div class="wrap">
     <div class="title">BASSE&nbsp;&nbsp;TENSION</div>
     <div class="panel">
@@ -167,7 +168,7 @@
         <div class="card">
           <div style="text-align:center; font-size:14px">Courant calculé</div>
           <div class="kpi" id="i_calc">0.00 A</div>
-          <div class="note">Saisi directement ou déduit de la puissance, de la tension et du cos φ.</div>
+          <div class="note">Saisi directement ou déduit de la puissance apparente et de la tension. Le cos φ intervient dans la chute résistive.</div>
         </div>
         <div class="card">
           <div style="text-align:center; font-size:14px">Remarque</div>
@@ -185,7 +186,7 @@
   <script>
     // Constantes de résistivité à 20 °C (Ω·mm²/m)
     const RHO_20 = { cu: 0.017241, al: 0.028264 };
-    const ALPHA = 0.00393; // coefficient de température pour Cu/Al (approx.)
+    const ALPHA = {cu:0.00393, al:0.00403};
 
     function getNumber(id){
       const v = parseFloat(document.getElementById(id).value.replace(',', '.'));
@@ -209,27 +210,27 @@
       const lf = getNumber('lf') ?? 1;
 
       // Contrôles simples
-      if(!U || !L || !S || !cosphi || (!i_input && !p_kva)){
+      if(!(U>0) || L===null || L<0 || !(S>0) || !(cosphi>0&&cosphi<=1) || !Number.isInteger(npar) || npar<1 || lf<0 || lf>1 || (i_input===null && p_kva===null) || (i_input!==null&&i_input<0) || (p_kva!==null&&p_kva<0)){
         alert('Veuillez renseigner a minima : tension, longueur, section, cos φ et puissance OU courant.');
         return;
       }
 
       // Courant
       let I = i_input;
-      if(!I && p_kva && cosphi){
+      if(I===null && p_kva!==null){
         if(phase === 'tri'){
-          I = (p_kva*1000) / (Math.sqrt(3)*U*cosphi);
+          I = (p_kva*1000) / (Math.sqrt(3)*U);
         }else{
-          I = (p_kva*1000) / (U*cosphi);
+          I = (p_kva*1000) / U;
         }
       }
-      I = I * (lf || 1); // facteur de charge appliqué au courant
+      I = I * lf; // facteur de charge appliqué au courant
 
       // Résistance à 20 °C par mètre pour la section choisie
       const rho20 = RHO_20[mat];
       const R20_per_m = rho20 / (S * Math.max(1, npar)); // Ω/m
       // Correction en température
-      const R_per_m = R20_per_m * (1 + ALPHA * ((T ?? 20) - 20));
+      const R_per_m = R20_per_m * (1 + ALPHA[mat] * (T - 20));
 
       // Facteur géométrique k : 2 en mono (aller/retour), √3 en tri
       const k = (phase === 'tri') ? Math.sqrt(3) : 2;
@@ -243,7 +244,7 @@
       setText('dv_pct', dU_pct.toFixed(2));
       setText('i_calc', (I).toFixed(2) + ' A');
 
-      let msg = 'OK';
+      let msg = 'Sous les seuils indicatifs';
       if(dU_pct > 5) msg = 'Chute > 5% (à réduire)';
       if(dU_pct > 3 && dU_pct <= 5) msg = 'Attention si éclairage (>3%)';
       setText('msg', msg);
@@ -251,7 +252,7 @@
 
     document.getElementById('calc').addEventListener('click', compute);
     document.getElementById('reset').addEventListener('click', ()=>{
-      document.querySelectorAll('input').forEach(i=>i.value='');
+      document.querySelectorAll('.wrap input').forEach(i=>i.value=i.defaultValue);
       document.getElementById('phase').value='tri';
       document.getElementById('material').value='cu';
       document.getElementById('pose').value='air';

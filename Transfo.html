@@ -73,8 +73,9 @@
       }
     }
   </style>
+<link rel="stylesheet" href="./modern.css">
 </head>
-<body>
+<body class="modern">
   <div class="wrap">
     <h1>Calculatrice électrique – Courants transfo & nombre de câbles BT (FLEX TRAFO)</h1>
 
@@ -158,9 +159,9 @@
     </div>
 
     <div class="card mt-16">
-      <h2>Table rapide (3~ • 420 V • cos φ = 0.90) – ampacité 240 & 300 mm²</h2>
+      <h2>Table rapide (3~ • 420 V) – ampacité 240 & 300 mm²</h2>
       <table class="table" id="quick"></table>
-      <div class="muted mt-6">Hypothèses de la table rapide: triphasé 420 V, cos φ 0.90, sans facteur de correction.</div>
+      <div class="muted mt-6">Hypothèses de la table rapide: triphasé 420 V, courant nominal sur kVA, sans facteur de correction.</div>
     </div>
 
     <div class="btns">
@@ -190,8 +191,8 @@
 
       function iPhase(SkVA, U, ph, fp){
         const cosphi = Math.max(0.1, Math.min(1, fp || 0.9));
-        const P = SkVA * 1000 * cosphi;
-        return ph==3 ? P / (Math.sqrt(3)*U) : P / U;
+        const S = SkVA * 1000; // courant nominal indépendant du cos φ
+        return ph==3 ? S / (Math.sqrt(3)*U) : S / U;
       }
 
       function ampsFromSection(){
@@ -219,7 +220,7 @@
         const k = parseFloat(factor.value);
         const fp = parseFloat(fpEl.value);
 
-        if(!SkVA || !Usec || !Upri || !ph || !Asection || !k || !fp){
+        if(![SkVA,Usec,Upri,Asection,k,fp].every(x=>Number.isFinite(x)&&x>0) || k>1 || fp>1 || ![1,3].includes(ph)){
           out.innerHTML = '<span class="bad">Merci de compléter correctement tous les champs.</span>';
           return;
         }
@@ -230,21 +231,21 @@
         const Aperm = Asection * k;
         const nPerPhase = Math.max(1, Math.ceil(Isec / Aperm));
         const nNeutre = nPerPhase;
-        const totalCables = (nPerPhase * (ph===3?3:1)) + (ph===3 ? nNeutre : 0);
+        const totalCables = nPerPhase * (ph===3?3:1) + nNeutre;
 
         const protection = protectionTGBT(Isec);
 
         out.innerHTML = `
-          <p>Adresse : ${adresse.value || '-'}, ${localite.value || '-'}</p>
-          <p>cos φ utilisé : ${fmt.format(fp)}</p>
+          <p>Adresse : <span id="safeProject"></span></p>
+          <p>Puissance active indicative : ${fmt.format(SkVA*fp)} kW (cos φ = ${fmt.format(fp)})</p>
           <p>Courant primaire : ${fmt.format(Ipri)} A</p>
           <p>Courant secondaire : ${fmt.format(Isec)} A</p>
           <p>Nombre de câbles par phase : ${nPerPhase} + neutre (${nNeutre}) → Total : ${totalCables}</p>
-          <p>Protection TGBT : ${protection}</p>
+          <p>Calibre TGBT indicatif : ${protection}</p><p class="muted">Neutre supposé identique aux phases ; PE non inclus. Vérifier échauffement, pose, Icc et sélectivité.</p>
         `;
       }
 
-      el('calc').addEventListener('click', calc);
+      el('calc').addEventListener('click', ()=>{calc();const project=el('safeProject');if(project)project.textContent=(adresse.value||'-')+', '+(localite.value||'-');});
 
       const quick = el('quick');
       const ratings = [250,400,630,1000,1250,1600];

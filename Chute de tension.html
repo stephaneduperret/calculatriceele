@@ -29,10 +29,11 @@
     .actions { margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
     .address-section { margin-top: 20px; background: #1e293b; padding: 10px; border-radius: 6px; }
   </style>
+<link rel="stylesheet" href="./modern.css">
 </head>
-<body>
+<body class="modern">
   <div class="container">
-    <h1>Calculatrice – Chute de tension</h1>
+    <h1>Calculatrice – Chute de tension triphasée (cos φ = 1)</h1>
     <div class="address-section">
       <label for="adresse">Adresse + N°</label>
       <input type="text" id="adresse" placeholder="Rue et numéro" />
@@ -90,7 +91,7 @@
       els.du.textContent=format(dU,2)+" V";
       els.pct.textContent=format(pct,2)+" %";
       els.rline.textContent=format(R_phase,6);
-      els.limits.innerHTML=`<span class="${pct>5?'warn':'ok'}">${pct>5?`Attention: ${format(pct,2)} % dépasse 5 %`:`OK: ${format(pct,2)} % ≤ 5 %`}</span>`;
+      els.limits.innerHTML=`<span class="${pct>5?'warn':'ok'}">${pct>5?`Attention: ${format(pct,2)} % dépasse 5 %`:`Sous le seuil indicatif : ${format(pct,2)} % ≤ 5 %`}</span>`;
     }
     ['i','u','l','s','mat','temp'].forEach(id=>{els[id].addEventListener('input',compute);els[id].addEventListener('change',compute);});
     els.reset.addEventListener('click',()=>{els.i.value=250;els.u.value=400;els.l.value=50;els.s.value=240;els.mat.value='cu';els.temp.value='60';compute();});
