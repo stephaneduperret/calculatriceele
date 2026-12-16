@@ -16,10 +16,12 @@ const defaults=[
 ['Envoi de la demande','Demande envoyée','VOé'],
 ['En attente de l’accusé de réception','Réception confirmée','ESTI'],
 ['Corrections ou ajout de documents','','VOé'],
+['Validation par signature électronique','','VOé'],
 ['Examen du dossier','','ESTI'],
-['Validation en cours','Demande validée','ESTI']];
+['Validation en cours','Validation terminée','ESTI'],
+['Approbation','Demande approuvée','ESTI']];
 let items=defaults,stage=1,draft,selected;
-const key='voe-esti-etapes-v2',modal=$('#editor');
+const key='voe-esti-etapes-v3',modal=$('#editor');
 try{let a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a)&&a.length&&a.every(v=>Array.isArray(v)&&v.length===3&&v.every(t=>typeof t==='string')&&v[0]))items=a}catch{}
 function menu(){
  const root=$('#steps');root.replaceChildren(root.querySelector('legend'));
