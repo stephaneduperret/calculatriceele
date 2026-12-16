@@ -1,0 +1,88 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Suivi ESTI · VOé</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f6;color:#12334a;font:16px/1.45 "Segoe UI",Arial,sans-serif}main{max-width:1110px;margin:7vh auto;padding:20px}header{display:flex;align-items:center;gap:16px;margin-bottom:26px}header b{background:#12334a;color:#9ef1d8;padding:12px;border-radius:14px;font-size:21px}h1{font-size:27px;letter-spacing:-.7px;margin:0}p{margin:3px 0;color:#52697b;font-size:14px}article{display:grid;grid-template-columns:325px 1fr;gap:24px}section,aside{background:white;border:1px solid #d5e1e7;border-radius:20px;padding:24px;box-shadow:0 6px 22px #15375308}label,legend{font-weight:bold;font-size:15px}input[type=text],button{display:block;width:100%;padding:12px;border:1px solid #bdcdd6;border-radius:9px;font:inherit;color:inherit;background:white;margin:8px 0 18px}button{cursor:pointer;font-weight:bold;margin:10px 0}button:hover{filter:brightness(.95)}#copy{color:white;background:#087665;border-color:#087665}fieldset{border:none;padding:0;margin:0 0 20px}legend{margin-bottom:6px}fieldset label{display:flex;align-items:center;gap:9px;padding:9px 6px;cursor:pointer;font-weight:400;border-radius:7px}label:has(:checked){background:#e2f5ef;color:#086452;font-weight:bold}input[type=radio]{accent-color:#087665;width:16px;height:16px}aside{align-self:start}canvas{display:block;width:100%;height:auto;margin:16px auto;max-width:640px}aside b{font-size:14px}small{float:right;color:#52697b}#msg{color:#086452;font-weight:600} @media(max-width:900px){article{grid-template-columns:1fr}main{margin:0 auto;max-width:720px;padding:12px}section,aside{padding:14px}header{margin-bottom:15px}h1{font-size:22px}}
+
+dialog{width:min(780px,96vw);max-height:90vh;padding:22px;border:0;border-radius:18px;color:#12334a}dialog::backdrop{background:#12334a88}h2{margin:0}dialog button,#edit{width:auto;font-size:14px;padding:9px 12px}#edit{width:100%;background:#f1f6fa} .row,footer{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.row{padding:12px 0;border-bottom:1px solid #dae3e9}.row input[type=text]{padding:9px;margin:3px 0;font-size:14px}.row label{font-size:12px;flex:2 1 170px;min-width:0}.row label:last-of-type{flex:1 1 90px}.row button{padding:8px;margin:14px 0 0}button:disabled{opacity:.35;cursor:default}footer{position:sticky;bottom:-22px;background:white;padding:8px 0}#apply{background:#087665;color:white}#add{margin-right:auto}#rows b{width:21px}fieldset label{overflow-wrap:anywhere}fieldset{min-width:0;margin-bottom:10px}#warning{color:#953700}
+</style>
+<main><a href="./index.html" style="display:inline-block;margin-bottom:16px;color:#086452">← Tous les outils</a><header><b>VOé</b><div><h1>Suivi des demandes ESTI</h1><p>Préparez un visuel à insérer dans votre e-mail.</p></div></header>
+<article><section><label for="ref">Numéro de la demande</label><input id="ref" type="text" placeholder="A-XXXXXXX" maxlength="20" autocomplete="off" spellcheck="false">
+<fieldset id="steps"><legend>Avancement du dossier</legend></fieldset><button id="edit">Modifier ou ajouter des étapes</button>
+<button id="copy">Copier l’image pour Outlook</button><button id="save">Télécharger le PNG</button><p id="warning"></p><p id="msg" role="status"></p></section>
+<aside><b>Aperçu du message</b><small></small><canvas width="640" height="420" aria-label="Suivi de la demande"></canvas><p>Après la copie, placez le curseur dans le corps du mail et appuyez sur <strong>Ctrl + V</strong>.</p></aside></article></main>
+<dialog id="editor"><h2>Modifier les étapes</h2><p>Le libellé terminé remplace le libellé principal une fois l’étape passée. Laissez-le vide pour conserver le même texte.</p><div id="rows"></div><footer><button id="add">+ Ajouter une étape</button><button id="cancel">Annuler</button><button id="apply">Enregistrer</button></footer></dialog><script>
+const $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),ref=$('#ref'),msg=$('#msg'),nav='#12334a',gray='#52697b',green='#087957',amber='#885000';
+
+const defaults=[
+['Envoi de la demande','Demande envoyée','VOé'],
+['En attente de l’accusé de réception','Réception confirmée','ESTI'],
+['Corrections ou ajout de documents','','VOé'],
+['Examen du dossier','','ESTI'],
+['Validation en cours','Demande validée','ESTI']];
+let items=defaults,stage=1,draft,selected;
+const key='voe-esti-etapes-v2',modal=$('#editor');
+try{let a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a)&&a.length&&a.every(v=>Array.isArray(v)&&v.length===3&&v.every(t=>typeof t==='string')&&v[0]))items=a}catch{}
+function menu(){
+ const root=$('#steps');root.replaceChildren(root.querySelector('legend'));
+ [...items.map(v=>v[0]),items.at(-1)[1]||'Toutes les étapes terminées'].forEach((v,i)=>{
+ const l=document.createElement('label'),r=document.createElement('input');
+ r.type='radio';r.name='step';r.checked=i===stage;
+ r.onchange=()=>{stage=i;draw()};l.append(r,v);root.append(l)
+ });draw()
+}
+function rows(){
+ const root=$('#rows');root.replaceChildren();
+ draft.forEach((item,i)=>{
+ const row=document.createElement('div');row.className='row';
+ const num=document.createElement('b');num.textContent=i+1;row.append(num);
+ ['Libellé principal','Libellé terminé','Responsable'].forEach((title,j)=>{
+ const l=document.createElement('label'),input=document.createElement('input');input.type='text';input.value=item[j];input.maxLength=j===2?18:100;input.required=j===0;
+ input.oninput=()=>{item[j]=input.value;input.setCustomValidity('')};l.append(title,input);row.append(l)
+ });
+ function btn(icon,title,disabled,fn){let b=document.createElement('button');b.textContent=icon;b.title=title;b.setAttribute('aria-label',title+' '+(i+1));b.disabled=disabled;b.onclick=()=>{fn();rows()};row.append(b)}
+ btn('↑','Monter l’étape',!i,()=>draft.splice(i-1,0,...draft.splice(i,1)));
+ btn('↓','Descendre l’étape',i===draft.length-1,()=>draft.splice(i+1,0,...draft.splice(i,1)));
+ btn('×','Supprimer l’étape',draft.length===1,()=>draft.splice(i,1));root.append(row)
+ })
+}
+$('#edit').onclick=()=>{draft=items.map(v=>v.slice());selected=draft[stage];rows();modal.showModal()};
+$('#cancel').onclick=()=>modal.close();
+$('#add').onclick=()=>{draft.push(['','','']);rows();$('#rows').lastChild.querySelector('input').focus()};
+$('#apply').onclick=()=>{
+ const bad=draft.findIndex(v=>!v[0].trim());if(bad>=0){const input=$('#rows').children[bad].querySelector('input');input.setCustomValidity('Indiquez un libellé.');input.reportValidity();return}
+ stage=!selected?draft.length:draft.includes(selected)?draft.indexOf(selected):Math.min(stage,draft.length-1);
+ items=draft.map(v=>v.map(t=>t.trim()));try{localStorage.setItem(key,JSON.stringify(items))}catch{$('#warning').textContent='Enregistrement local indisponible. Les modifications restent actives durant cette session.'}
+ modal.close();menu()
+};
+function box(x,y,w,h,r,f,o){c.beginPath();c.roundRect(x,y,w,h,r);if(f){c.fillStyle=f;c.fill()}if(o){c.strokeStyle=o;c.lineWidth=1;c.stroke()}}
+function line(p,f,w=2){c.beginPath();p.forEach(([x,y])=>c.lineTo(x,y));c.strokeStyle=f;c.lineWidth=w;c.stroke()}
+function txt(x,y,t,n,f,b=true,a='left',m=550){c.fillStyle=f;c.font=(b?'bold ':'')+n+'px "Segoe UI",Arial,sans-serif';c.textAlign=a;c.textBaseline='middle';c.fillText(t,x,y,m)}
+function draw(){
+msg.textContent='';
+const ys=[],lines=[];let h=90;c.font='bold 17px "Segoe UI",Arial,sans-serif';
+items.forEach(([name,end],i)=>{
+ let a=[''];for(const word of (i<stage&&end?end:name).split(/\s+/)){let x=(a.at(-1)+' '+word).trim();if(a.at(-1)&&c.measureText(x).width>412)a.push(word);else a[a.length-1]=x}
+ lines.push(a);let height=64+(a.length-1)*21;ys.push(h+height/2);h+=height
+});h+=10;cv.height=h;$('small').textContent='640 × '+h+' px';
+c.fillStyle='white';c.fillRect(0,0,640,h);box(1,1,638,h-2,16,'white','#d5e1e7');box(1,1,638,80,16,nav);box(1,54,638,27,0,nav);
+txt(26,42,'Suivi de la demande ESTI',24,'white',true,'left',320);txt(612,42,ref.value.trim()?'N° '+ref.value.trim():'',19,'#a5ece0',true,'right',250);
+
+if(stage<items.length){let pad=(lines[stage].length-1)*10.5;box(14,ys[stage]-29-pad,612,58+2*pad,10,'#fff3cf')}
+line([[47,ys[0]],[47,ys.at(-1)]],'#ccd9e1');if(stage)line([[47,ys[0]],[47,ys[Math.min(stage,items.length-1)]]],'#23a67d');
+ys.forEach((y,i)=>{
+let active=stage===i,done=i<stage,f=done?green:active?amber:gray;
+box(32,y-15,30,30,15,done?green:active?'#ffcb53':'white',done||active?null:'#b8c9d5');
+if(done)line([[40,y],[45,y+5],[54,y-5]],'white',3);
+else if(active){box(38,y-9,18,18,9,null,amber);line([[47,y-6],[47,y],[52,y+3]],amber)}
+else txt(47,y+1,''+(i+1),14,f,true,'center');
+
+let pad=(lines[i].length-1)*10.5;
+lines[i].forEach((t,j)=>txt(83,y-pad+21*j-(active?9:0),t,17,done||active?f:nav,done||active,'left',416));
+if(active)txt(83,y+pad+12,'Étape en cours',13,f,false);
+txt(610,y,items[i][2],15,f,true,'right',98);
+if(i<items.length-1&&!active&&stage!==i+1)line([[83,y+32+pad],[612,y+32+pad]],'#e6edf1',1)
+})}
+ref.oninput=draw;ref.onfocus=()=>ref.select();menu();
+function valid(){if(ref.value.trim())return true;ref.focus();msg.textContent='Indiquez le numéro de la demande.';return false}
+$('#copy').onclick=async()=>{if(!valid())return;try{const png=new Promise(resolve=>cv.toBlob(resolve,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);msg.textContent='Image copiée. Collez-la dans Outlook avec Ctrl + V.'}catch{msg.textContent='Copie bloquée. Faites un clic droit sur l’aperçu et choisissez « Copier l’image », ou téléchargez le PNG.'}};
+$('#save').onclick=()=>{if(!valid())return;const a=document.createElement('a');a.href=cv.toDataURL();a.download='Suivi_ESTI_'+ref.value.trim().replace(/[^a-z0-9_-]/gi,'_')+'.png';a.click()}
+</script></html>
